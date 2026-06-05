@@ -23,7 +23,9 @@
       "edgeToEdgeEnabled": true
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "backgroundColor": "#0f172a",
+      "description": "A premium React Native Web experience."
     }
   }
 }
