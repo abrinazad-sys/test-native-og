@@ -1,25 +1,21 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { StyleSheet, Text, TextInput, View, StatusBar, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { NativeReactSdkProvider, PlayerCard, PlayerProvider } from 'native-activations';
-import { useFocusEffect, NavigationContainer } from "@react-navigation/native";
+import { NavigationContainer } from "@react-navigation/native";
 
 const AppContent = () => {
   const [name, setName] = useState('');
   
-  // Token and player data matching the reference App.tsx
-  const Token = "4733788f-783d-455f-a2b7-3b1815e53196"; 
-  const email = "sdknative@gmail.com"; 
+  const Token = "0ee243ae-b951-444d-9b68-978f004be54e"; 
+  const email = "abrin.azad@bedatasolutions.com"; 
   const PhotoUrl = 'https://t3.ftcdn.net/jpg/03/62/62/38/240_F_362623835_hWuknRs6ba51XU1Hd19QrSmzmv3bGVGo.jpg';
 
   const [playerCardKey, setPlayerCardKey] = useState(0);
 
-
-  useFocusEffect(
-      useCallback(() => {
-          setPlayerCardKey((prevKey) => prevKey + 1);
-      }, [])
-  );
+  useEffect(() => {
+    setPlayerCardKey((prevKey) => prevKey + 1);
+  }, []);
 
   return (
     <NativeReactSdkProvider token={Token}>
@@ -39,7 +35,6 @@ const AppContent = () => {
               <Text style={styles.title}>Welcome</Text>
               <Text style={styles.subtitle}>Native Activations SDK Integrated</Text>
               
-              {/* PlayerCard wrapped in PlayerProvider as per reference App.tsx */}
               <View style={styles.sdkComponentContainer}>
                 <PlayerProvider>
                   <PlayerCard 
