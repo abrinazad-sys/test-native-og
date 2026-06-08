@@ -245,7 +245,8 @@ const AppContent = ({ user, onLogout }) => {
   const [playerCardKey, setPlayerCardKey] = useState(0);
 
   const Token = "0ee243ae-b951-444d-9b68-978f004be54e";
-  const PhotoUrl ="https://t3.ftcdn.net/jpg/03/62/62/38/240_F_362623835_hWuknRs6ba51XU1Hd19QrSmzmv3bGVGo.jpg";
+  const PhotoUrl =
+    "https://t3.ftcdn.net/jpg/03/62/62/38/240_F_362623835_hWuknRs6ba51XU1Hd19QrSmzmv3bGVGo.jpg";
 
   useEffect(() => {
     setPlayerCardKey((prev) => prev + 1);
@@ -253,7 +254,8 @@ const AppContent = ({ user, onLogout }) => {
 
   useEffect(() => {
     if (user?.accessToken) {
-      axios.defaults.headers.common["Authorization"] = `Bearer ${user.accessToken}`;
+      axios.defaults.headers.common["Authorization"] =
+        `Bearer ${user.accessToken}`;
     }
   }, [user]);
 
