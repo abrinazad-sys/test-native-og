@@ -1,11 +1,9 @@
 import React, { useState } from "react";
 import { StyleSheet, Text, View, StatusBar, ScrollView, TouchableOpacity, ActivityIndicator,} from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { NativeReactSdkProvider, PlayerCard, PlayerProvider,} from "native-activations";
+import { NativeReactSdkProvider, PlayerCard, PlayerProvider, useQuestAction,} from "native-activations";
 import { NavigationContainer } from "@react-navigation/native";
-import axios from "axios";
 
-const NATIVE_SDK_URL = "https://dev.api.pitch.space";
 const SDK_TOKEN = "0ee243ae-b951-444d-9b68-978f004be54e";
 const PLAYER_EMAIL = "testxalive7208@fixscal.com";
 const PLAYER_NAME = "Abrin Era";
@@ -13,61 +11,67 @@ const QUEST_ACTION_NAME = "Button";
 const PHOTO_URL =
   "https://t3.ftcdn.net/jpg/03/62/62/38/240_F_362623835_hWuknRs6ba51XU1Hd19QrSmzmv3bGVGo.jpg";
 
+// ─── Quest Section (must render inside NativeReactSdkProvider) ───────────────
+
+const QuestSection = () => {
+  const [playerCardKey, setPlayerCardKey] = useState(0);
+  const { trigger, loading, error, successMessage } = useQuestAction(QUEST_ACTION_NAME);
+
+  const handleCompleteQuest = async () => {
+    await trigger();
+    setPlayerCardKey((prev) => prev + 1);
+  };
+
+  return (
+    <>
+      <View style={styles.sdkComponentContainer}>
+        <PlayerProvider>
+          <PlayerCard
+            key={playerCardKey}
+            Name={PLAYER_NAME}
+            email={PLAYER_EMAIL}
+            PhotoUrl={PHOTO_URL}
+          />
+        </PlayerProvider>
+      </View>
+
+      {!!error && (
+        <View style={styles.errorBox}>
+          <Text style={styles.errorText}>{error}</Text>
+        </View>
+      )}
+      {!!successMessage && (
+        <View style={styles.successBox}>
+          <Text style={styles.successText}>{successMessage}</Text>
+        </View>
+      )}
+
+      <TouchableOpacity
+        onPress={handleCompleteQuest}
+        disabled={loading}
+        activeOpacity={0.85}
+        style={styles.buttonWrapper}
+      >
+        <LinearGradient
+          colors={loading ? ["#334155", "#334155"] : ["#6366f1", "#8b5cf6"]}
+          style={styles.button}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+        >
+          {loading ? (
+            <ActivityIndicator color="#fff" size="small" />
+          ) : (
+            <Text style={styles.buttonText}>Complete Quest</Text>
+          )}
+        </LinearGradient>
+      </TouchableOpacity>
+    </>
+  );
+};
+
 // ─── Main App Content ─────────────────────────────────────────────────────────
 
 const AppContent = () => {
-  const [playerCardKey, setPlayerCardKey] = useState(0);
-  const [questLoading, setQuestLoading] = useState(false);
-  const [questError, setQuestError] = useState("");
-  const [questSuccess, setQuestSuccess] = useState("");
-
-  const handleCompleteQuest = async () => {
-    setQuestError("");
-    setQuestSuccess("");
-    setQuestLoading(true);
-    try {
-      const response = await axios.post(
-        `${NATIVE_SDK_URL}/api/point-for-action`,
-        {
-          email: PLAYER_EMAIL,
-          actionName: QUEST_ACTION_NAME,
-          token: SDK_TOKEN,
-        },
-        { headers: { "Content-Type": "application/json" } }
-      );
-
-      if (response.status === 200) {
-        const acknowledgementResponse = await axios.post(
-          `${NATIVE_SDK_URL}/api/acknowledgement`,
-          {
-            email: PLAYER_EMAIL,
-            token: SDK_TOKEN,
-            actionName: QUEST_ACTION_NAME,
-            pointType: "Add",
-          },
-          { headers: { "Content-Type": "application/json" } }
-        );
-        const acknowledgementMessage =
-          acknowledgementResponse?.data?.rewardMessage ||
-          acknowledgementResponse?.data?.message ||
-          "Quest completed! Points awarded.";
-
-        setQuestSuccess(acknowledgementMessage);
-        setPlayerCardKey((prev) => prev + 1);
-      } else {
-        setQuestError("Unexpected response. Please try again.");
-      }
-    } catch (err) {
-      const msg =
-        err?.response?.data?.message ||
-        err?.response?.data?.error ||
-        "Failed to complete quest. Please try again.";
-      setQuestError(msg);
-    } finally {
-      setQuestLoading(false);
-    }
-  };
-
   return (
     <NativeReactSdkProvider token={SDK_TOKEN} email={PLAYER_EMAIL}>
       <View style={styles.mainContainer}>
@@ -96,47 +100,7 @@ const AppContent = () => {
             <Text style={styles.title}>Native Activations</Text>
             <Text style={styles.subtitle}>SDK Demo Without JWT</Text>
 
-            <View style={styles.sdkComponentContainer}>
-              <PlayerProvider>
-                <PlayerCard
-                  key={playerCardKey}
-                  Name={PLAYER_NAME}
-                  email={PLAYER_EMAIL}
-                  PhotoUrl={PHOTO_URL}
-                />
-              </PlayerProvider>
-            </View>
-
-            {!!questError && (
-              <View style={styles.errorBox}>
-                <Text style={styles.errorText}>{questError}</Text>
-              </View>
-            )}
-            {!!questSuccess && (
-              <View style={styles.successBox}>
-                <Text style={styles.successText}>{questSuccess}</Text>
-              </View>
-            )}
-
-            <TouchableOpacity
-              onPress={handleCompleteQuest}
-              disabled={questLoading}
-              activeOpacity={0.85}
-              style={styles.buttonWrapper}
-            >
-              <LinearGradient
-                colors={questLoading ? ["#334155", "#334155"] : ["#6366f1", "#8b5cf6"]}
-                style={styles.button}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-              >
-                {questLoading ? (
-                  <ActivityIndicator color="#fff" size="small" />
-                ) : (
-                  <Text style={styles.buttonText}>Complete Quest</Text>
-                )}
-              </LinearGradient>
-            </TouchableOpacity>
+            <QuestSection />
           </View>
         </ScrollView>
       </View>

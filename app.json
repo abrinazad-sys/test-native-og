@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "test-native",
-    "slug": "test-native",
+    "name": "Native-SDK-Test-App-OG",
+    "slug": "Native-SDK-Test-App-OG",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
