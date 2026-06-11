@@ -1,19 +1,7 @@
 import React, { useState } from "react";
-import {
-  StyleSheet,
-  Text,
-  View,
-  StatusBar,
-  ScrollView,
-  TouchableOpacity,
-  ActivityIndicator,
-} from "react-native";
+import { StyleSheet, Text, View, StatusBar, ScrollView, TouchableOpacity, ActivityIndicator,} from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import {
-  NativeReactSdkProvider,
-  PlayerCard,
-  PlayerProvider,
-} from "native-activations";
+import { NativeReactSdkProvider, PlayerCard, PlayerProvider,} from "native-activations";
 import { NavigationContainer } from "@react-navigation/native";
 import axios from "axios";
 
@@ -21,6 +9,7 @@ const NATIVE_SDK_URL = "https://dev.api.pitch.space";
 const SDK_TOKEN = "0ee243ae-b951-444d-9b68-978f004be54e";
 const PLAYER_EMAIL = "testxalive7208@fixscal.com";
 const PLAYER_NAME = "Abrin Era";
+const QUEST_ACTION_NAME = "Button";
 const PHOTO_URL =
   "https://t3.ftcdn.net/jpg/03/62/62/38/240_F_362623835_hWuknRs6ba51XU1Hd19QrSmzmv3bGVGo.jpg";
 
@@ -41,14 +30,29 @@ const AppContent = () => {
         `${NATIVE_SDK_URL}/api/point-for-action`,
         {
           email: PLAYER_EMAIL,
-          actionName: "Era test",
+          actionName: QUEST_ACTION_NAME,
           token: SDK_TOKEN,
         },
         { headers: { "Content-Type": "application/json" } }
       );
 
       if (response.status === 200) {
-        setQuestSuccess("Quest completed! Points awarded.");
+        const acknowledgementResponse = await axios.post(
+          `${NATIVE_SDK_URL}/api/acknowledgement`,
+          {
+            email: PLAYER_EMAIL,
+            token: SDK_TOKEN,
+            actionName: QUEST_ACTION_NAME,
+            pointType: "Add",
+          },
+          { headers: { "Content-Type": "application/json" } }
+        );
+        const acknowledgementMessage =
+          acknowledgementResponse?.data?.rewardMessage ||
+          acknowledgementResponse?.data?.message ||
+          "Quest completed! Points awarded.";
+
+        setQuestSuccess(acknowledgementMessage);
         setPlayerCardKey((prev) => prev + 1);
       } else {
         setQuestError("Unexpected response. Please try again.");
@@ -90,7 +94,7 @@ const AppContent = () => {
             </View>
 
             <Text style={styles.title}>Native Activations</Text>
-            <Text style={styles.subtitle}>SDK Demo</Text>
+            <Text style={styles.subtitle}>SDK Demo Without JWT</Text>
 
             <View style={styles.sdkComponentContainer}>
               <PlayerProvider>
