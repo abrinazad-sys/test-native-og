@@ -1,13 +1,13 @@
-import React, { useState } from "react";
-import { StyleSheet, Text, View, StatusBar, ScrollView, TouchableOpacity, ActivityIndicator,} from "react-native";
+import React, { useState, useEffect } from "react";
+import { StyleSheet, Text, View, StatusBar, ScrollView, TouchableOpacity, ActivityIndicator, Modal, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { NativeReactSdkProvider, PlayerCard, PlayerProvider, useQuestAction,} from "native-activations";
+import { NativeReactSdkProvider, PlayerCard, PlayerProvider, useQuestAction, Point, UserHabitQuest, useArcadeQuests, SurveyQuest, SurveyQuestion } from "native-activations";
 import { NavigationContainer } from "@react-navigation/native";
 
 const SDK_TOKEN = "0ee243ae-b951-444d-9b68-978f004be54e";
 const PLAYER_EMAIL = "testxalive7208@fixscal.com";
 const PLAYER_NAME = "Abrin Era";
-const QUEST_ACTION_NAME = "Button";
+const QUEST_ACTION_NAME = "Dev test 1";
 const PHOTO_URL =
   "https://t3.ftcdn.net/jpg/03/62/62/38/240_F_362623835_hWuknRs6ba51XU1Hd19QrSmzmv3bGVGo.jpg";
 
@@ -15,7 +15,28 @@ const PHOTO_URL =
 
 const QuestSection = () => {
   const [playerCardKey, setPlayerCardKey] = useState(0);
+  const [userHabits, setUserHabits] = useState([]);
+  const [surveys, setSurveys] = useState([]);
+  const [isServeyGoClicked, setIsServeyGoClicked] = useState(false);
+  const [questId, setQuestId] = useState(null);
+  const [surveyName, setSurveyName] = useState(null);
   const { trigger, loading, error, successMessage } = useQuestAction(QUEST_ACTION_NAME);
+
+  const { fetchQuests, quests: fetchedQuests } = useArcadeQuests();
+
+  useEffect(() => {
+    fetchQuests().catch(err => console.error("Failed to fetch quests:", err));
+  }, [playerCardKey, fetchQuests]);
+
+  useEffect(() => {
+    if (fetchedQuests) {
+      const habits = fetchedQuests.filter(q => q.questCategory === "User Habit Quest");
+      setUserHabits(habits);
+
+      const surveyQuests = fetchedQuests.filter(q => q.name === "Tell us about youself" || q.name === "Tell us about yourself");
+      setSurveys(surveyQuests);
+    }
+  }, [fetchedQuests]);
 
   const handleCompleteQuest = async () => {
     await trigger();
@@ -46,25 +67,91 @@ const QuestSection = () => {
         </View>
       )}
 
-      <TouchableOpacity
-        onPress={handleCompleteQuest}
-        disabled={loading}
-        activeOpacity={0.85}
-        style={styles.buttonWrapper}
-      >
-        <LinearGradient
-          colors={loading ? ["#334155", "#334155"] : ["#6366f1", "#8b5cf6"]}
-          style={styles.button}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+        <TouchableOpacity
+          onPress={handleCompleteQuest}
+          disabled={loading}
+          activeOpacity={0.85}
+          style={[styles.buttonWrapper, { flex: 1, marginTop: 0 }]}
         >
-          {loading ? (
-            <ActivityIndicator color="#fff" size="small" />
-          ) : (
-            <Text style={styles.buttonText}>Complete Quest</Text>
-          )}
-        </LinearGradient>
-      </TouchableOpacity>
+          <LinearGradient
+            colors={loading ? ["#334155", "#334155"] : ["#6366f1", "#8b5cf6"]}
+            style={styles.button}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+          >
+            {loading ? (
+              <ActivityIndicator color="#fff" size="small" />
+            ) : (
+              <Text style={styles.buttonText}>Complete Quest</Text>
+            )}
+          </LinearGradient>
+        </TouchableOpacity>
+
+        <Point actionName={QUEST_ACTION_NAME} email={PLAYER_EMAIL} refresh={playerCardKey} />
+      </View>
+
+      {userHabits.filter(q => q.actionName === "Button").length > 0 && (
+        <View style={{ marginTop: 24, width: "100%" }}>
+          <Text style={[styles.subtitle, { textAlign: "left", marginBottom: 12, color: "#f8fafc" }]}>
+            Active Quests ({QUEST_ACTION_NAME})
+          </Text>
+          <UserHabitQuest
+            userHabitQuest={userHabits.filter(q => q.actionName === "Button")}
+            handleCloseSuccess={() => {}}
+            setUserHabitNuggesOverlay={() => {}}
+            setQuestId={() => {}}
+          />
+        </View>
+      )}
+
+      {surveys.length > 0 && (
+        <View style={{ marginTop: 24, width: "100%" }}>
+          <Text style={[styles.subtitle, { textAlign: "left", marginBottom: 12, color: "#f8fafc" }]}>
+            Survey Quests
+          </Text>
+          <SurveyQuest
+            serveyQuest={surveys}
+            setIsServeyGoClicked={setIsServeyGoClicked}
+            setQuestId={setQuestId}
+            isAnswerIsCompleted={false}
+            setIsAnswerIsCompleted={() => {}}
+            setSurveyNudgesOverlay={() => {}}
+            SurveyNameGet={setSurveyName}
+          />
+        </View>
+      )}
+
+      <Modal
+        transparent={true}
+        visible={isServeyGoClicked}
+        animationType="fade"
+        onRequestClose={() => setIsServeyGoClicked(false)}
+      >
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={{ flex: 1 }}
+        >
+          <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+            <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center' }}>
+              {isServeyGoClicked && (
+                <SurveyQuestion
+                  email={PLAYER_EMAIL}
+                  onClose={() => setIsServeyGoClicked(false)}
+                  setIsFinisedClickedServey={() => {}}
+                  questId={questId}
+                  setSurveyNudgesOverlay={() => {}}
+                  setSurveyQuestGoBtn={() => {}}
+                  photoUrl={PHOTO_URL}
+                  PlayerName={PLAYER_NAME}
+                  surveyName={surveyName}
+                  onSurveyComplete={() => {}}
+                />
+              )}
+            </View>
+          </TouchableWithoutFeedback>
+        </KeyboardAvoidingView>
+      </Modal>
     </>
   );
 };
