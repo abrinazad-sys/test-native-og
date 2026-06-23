@@ -1,19 +1,19 @@
 import React, { useState, useEffect } from "react";
-import { StyleSheet, Text, View, StatusBar, ScrollView, TouchableOpacity, ActivityIndicator, Modal, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard } from "react-native";
+import { StyleSheet, Text, View, StatusBar, ScrollView, TouchableOpacity, ActivityIndicator, Modal, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard, useWindowDimensions } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { NativeReactSdkProvider, PlayerCard, PlayerProvider, useQuestAction, Point, UserHabitQuest, useArcadeQuests, SurveyQuest, SurveyQuestion } from "native-activations";
 import { NavigationContainer } from "@react-navigation/native";
 
 const SDK_TOKEN = "0ee243ae-b951-444d-9b68-978f004be54e";
-const PLAYER_EMAIL = "testxalive7208@fixscal.com";
-const PLAYER_NAME = "Abrin Era";
-const QUEST_ACTION_NAME = "Dev test 1";
+const PLAYER_EMAIL = "eratestxalive7208@fixscal.com";
+const PLAYER_NAME = "Abrin Era 2";
+const QUEST_ACTION_NAME = "Button";
 const PHOTO_URL =
   "https://t3.ftcdn.net/jpg/03/62/62/38/240_F_362623835_hWuknRs6ba51XU1Hd19QrSmzmv3bGVGo.jpg";
 
 // ─── Quest Section (must render inside NativeReactSdkProvider) ───────────────
 
-const QuestSection = () => {
+const QuestSection = ({ isCompact }) => {
   const [playerCardKey, setPlayerCardKey] = useState(0);
   const [userHabits, setUserHabits] = useState([]);
   const [surveys, setSurveys] = useState([]);
@@ -67,7 +67,7 @@ const QuestSection = () => {
         </View>
       )}
 
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+      <View style={[styles.actionRow, isCompact && styles.actionRowCompact]}>
         <TouchableOpacity
           onPress={handleCompleteQuest}
           disabled={loading}
@@ -92,8 +92,8 @@ const QuestSection = () => {
       </View>
 
       {userHabits.filter(q => q.actionName === "Button").length > 0 && (
-        <View style={{ marginTop: 24, width: "100%" }}>
-          <Text style={[styles.subtitle, { textAlign: "left", marginBottom: 12, color: "#f8fafc" }]}>
+        <View style={[styles.questBlock, isCompact && styles.questBlockCompact]}>
+          <Text style={[styles.subtitle, styles.sectionTitle, isCompact && styles.subtitleCompact]}>
             Active Quests ({QUEST_ACTION_NAME})
           </Text>
           <UserHabitQuest
@@ -106,8 +106,8 @@ const QuestSection = () => {
       )}
 
       {surveys.length > 0 && (
-        <View style={{ marginTop: 24, width: "100%" }}>
-          <Text style={[styles.subtitle, { textAlign: "left", marginBottom: 12, color: "#f8fafc" }]}>
+        <View style={[styles.questBlock, isCompact && styles.questBlockCompact]}>
+          <Text style={[styles.subtitle, styles.sectionTitle, isCompact && styles.subtitleCompact]}>
             Survey Quests
           </Text>
           <SurveyQuest
@@ -133,7 +133,7 @@ const QuestSection = () => {
           style={{ flex: 1 }}
         >
           <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-            <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center' }}>
+            <View style={styles.modalOverlay}>
               {isServeyGoClicked && (
                 <SurveyQuestion
                   email={PLAYER_EMAIL}
@@ -159,6 +159,9 @@ const QuestSection = () => {
 // ─── Main App Content ─────────────────────────────────────────────────────────
 
 const AppContent = () => {
+  const { width } = useWindowDimensions();
+  const isCompact = width < 420;
+
   return (
     <NativeReactSdkProvider token={SDK_TOKEN} email={PLAYER_EMAIL}>
       <View style={styles.mainContainer}>
@@ -169,25 +172,32 @@ const AppContent = () => {
         />
 
         <ScrollView
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[
+            styles.scrollContent,
+            isCompact && styles.scrollContentCompact,
+          ]}
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.card}>
-            <View style={styles.logoContainer}>
+          <View style={[styles.card, isCompact && styles.cardCompact]}>
+            <View style={[styles.logoContainer, isCompact && styles.logoContainerCompact]}>
               <LinearGradient
                 colors={["#6366f1", "#8b5cf6"]}
-                style={styles.logoCircle}
+                style={[styles.logoCircle, isCompact && styles.logoCircleCompact]}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
               >
-                <Text style={styles.logoText}>NA</Text>
+                <Text style={[styles.logoText, isCompact && styles.logoTextCompact]}>NA</Text>
               </LinearGradient>
             </View>
 
-            <Text style={styles.title}>Native Activations</Text>
-            <Text style={styles.subtitle}>SDK Demo Without JWT</Text>
+            <Text style={[styles.title, isCompact && styles.titleCompact]}>
+              Native Activations
+            </Text>
+            <Text style={[styles.subtitle, isCompact && styles.subtitleCompact]}>
+              SDK Demo Without JWT
+            </Text>
 
-            <QuestSection />
+            <QuestSection isCompact={isCompact} />
           </View>
         </ScrollView>
       </View>
@@ -217,6 +227,10 @@ const styles = StyleSheet.create({
     padding: 20,
     paddingVertical: 50,
   },
+  scrollContentCompact: {
+    paddingHorizontal: 8,
+    paddingVertical: 24,
+  },
 
   card: {
     width: "100%",
@@ -232,8 +246,14 @@ const styles = StyleSheet.create({
     shadowRadius: 16,
     elevation: 24,
   },
+  cardCompact: {
+    borderRadius: 16,
+    paddingHorizontal: 8,
+    paddingVertical: 20,
+  },
 
   logoContainer: { alignItems: "center", marginBottom: 24 },
+  logoContainerCompact: { marginBottom: 16 },
   logoCircle: {
     width: 64,
     height: 64,
@@ -241,12 +261,18 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  logoCircleCompact: {
+    width: 52,
+    height: 52,
+    borderRadius: 16,
+  },
   logoText: {
     color: "#fff",
     fontSize: 22,
     fontWeight: "800",
     letterSpacing: 1,
   },
+  logoTextCompact: { fontSize: 18 },
 
   title: {
     fontSize: 28,
@@ -255,12 +281,26 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     textAlign: "center",
   },
+  titleCompact: {
+    fontSize: 24,
+    lineHeight: 30,
+  },
   subtitle: {
     fontSize: 15,
     color: "#94a3b8",
     marginBottom: 28,
     textAlign: "center",
     lineHeight: 22,
+  },
+  subtitleCompact: {
+    fontSize: 14,
+    lineHeight: 20,
+    marginBottom: 20,
+  },
+  sectionTitle: {
+    textAlign: "left",
+    marginBottom: 12,
+    color: "#f8fafc",
   },
 
   errorBox: {
@@ -283,6 +323,13 @@ const styles = StyleSheet.create({
   },
   successText: { color: "#6ee7b7", fontSize: 13, textAlign: "center" },
 
+  actionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    width: "100%",
+  },
+  actionRowCompact: { gap: 8 },
   buttonWrapper: { marginTop: 8 },
   button: {
     height: 52,
@@ -297,5 +344,18 @@ const styles = StyleSheet.create({
     letterSpacing: 0.3,
   },
 
-  sdkComponentContainer: { width: "100%", marginBottom: 20, borderRadius: 16 },
+  questBlock: { marginTop: 24, width: "100%" },
+  questBlockCompact: { marginTop: 18 },
+  sdkComponentContainer: {
+    width: "100%",
+    marginBottom: 20,
+    borderRadius: 16,
+    alignItems: "flex-start",
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
 });
