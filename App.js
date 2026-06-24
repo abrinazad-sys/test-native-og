@@ -1,15 +1,15 @@
 import React, { useState, useEffect } from "react";
 import { StyleSheet, Text, View, StatusBar, ScrollView, TouchableOpacity, ActivityIndicator, Modal, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard, useWindowDimensions } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
+import axios from "axios";
 import { NativeReactSdkProvider, PlayerCard, PlayerProvider, useQuestAction, Point, UserHabitQuest, useArcadeQuests, SurveyQuest, SurveyQuestion } from "native-activations";
 import { NavigationContainer } from "@react-navigation/native";
 
 const SDK_TOKEN = "0ee243ae-b951-444d-9b68-978f004be54e";
-const PLAYER_EMAIL = "eratestxalive7208@fixscal.com";
-const PLAYER_NAME = "Abrin Era 2";
+const PLAYER_EMAIL = "1era@fixscal.com";
+const PLAYER_NAME = "Test Era1";
 const QUEST_ACTION_NAME = "Button";
-const PHOTO_URL =
-  "https://t3.ftcdn.net/jpg/03/62/62/38/240_F_362623835_hWuknRs6ba51XU1Hd19QrSmzmv3bGVGo.jpg";
+const PHOTO_URL ="https://t3.ftcdn.net/jpg/03/62/62/38/240_F_362623835_hWuknRs6ba51XU1Hd19QrSmzmv3bGVGo.jpg";
 
 // ─── Quest Section (must render inside NativeReactSdkProvider) ───────────────
 
@@ -18,6 +18,8 @@ const QuestSection = ({ isCompact }) => {
   const [userHabits, setUserHabits] = useState([]);
   const [surveys, setSurveys] = useState([]);
   const [isServeyGoClicked, setIsServeyGoClicked] = useState(false);
+  const [isAnswerIsCompleted, setIsAnswerIsCompleted] = useState(false);
+  const [, setSurveyNudgesOverlay] = useState(false);
   const [questId, setQuestId] = useState(null);
   const [surveyName, setSurveyName] = useState(null);
   const { trigger, loading, error, successMessage } = useQuestAction(QUEST_ACTION_NAME);
@@ -33,13 +35,20 @@ const QuestSection = ({ isCompact }) => {
       const habits = fetchedQuests.filter(q => q.questCategory === "User Habit Quest");
       setUserHabits(habits);
 
-      const surveyQuests = fetchedQuests.filter(q => q.name === "Tell us about youself" || q.name === "Tell us about yourself");
+      const surveyQuests = fetchedQuests.filter(q => q.name === "Tell us about youself" || q.name === "Book");
       setSurveys(surveyQuests);
     }
   }, [fetchedQuests]);
 
   const handleCompleteQuest = async () => {
     await trigger();
+    setPlayerCardKey((prev) => prev + 1);
+  };
+
+  const handleSurveyComplete = async () => {
+    setIsAnswerIsCompleted(true);
+    setSurveyNudgesOverlay(true);
+    setIsServeyGoClicked(false);
     setPlayerCardKey((prev) => prev + 1);
   };
 
@@ -114,9 +123,9 @@ const QuestSection = ({ isCompact }) => {
             serveyQuest={surveys}
             setIsServeyGoClicked={setIsServeyGoClicked}
             setQuestId={setQuestId}
-            isAnswerIsCompleted={false}
-            setIsAnswerIsCompleted={() => {}}
-            setSurveyNudgesOverlay={() => {}}
+            isAnswerIsCompleted={isAnswerIsCompleted}
+            setIsAnswerIsCompleted={setIsAnswerIsCompleted}
+            setSurveyNudgesOverlay={setSurveyNudgesOverlay}
             SurveyNameGet={setSurveyName}
           />
         </View>
@@ -138,14 +147,14 @@ const QuestSection = ({ isCompact }) => {
                 <SurveyQuestion
                   email={PLAYER_EMAIL}
                   onClose={() => setIsServeyGoClicked(false)}
-                  setIsFinisedClickedServey={() => {}}
+                  setIsFinisedClickedServey={setIsAnswerIsCompleted}
                   questId={questId}
-                  setSurveyNudgesOverlay={() => {}}
+                  setSurveyNudgesOverlay={setSurveyNudgesOverlay}
                   setSurveyQuestGoBtn={() => {}}
                   photoUrl={PHOTO_URL}
                   PlayerName={PLAYER_NAME}
                   surveyName={surveyName}
-                  onSurveyComplete={() => {}}
+                  onSurveyComplete={handleSurveyComplete}
                 />
               )}
             </View>
