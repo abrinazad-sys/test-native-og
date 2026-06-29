@@ -5,8 +5,8 @@ import { NativeReactSdkProvider, PlayerCard, PlayerProvider, useQuestAction, Poi
 import { NavigationContainer } from "@react-navigation/native";
 
 const SDK_TOKEN = "0ee243ae-b951-444d-9b68-978f004be54e";
-const PLAYER_EMAIL = "testxalive7208@fixscal.com";
-const PLAYER_NAME = "Abrin Era";
+const PLAYER_EMAIL = "qtestxalive7208@fixscal.com";
+const PLAYER_NAME = "Abrin Era 2";
 const QUEST_ACTION_NAME = "Dev test 1";
 const PHOTO_URL =
   "https://t3.ftcdn.net/jpg/03/62/62/38/240_F_362623835_hWuknRs6ba51XU1Hd19QrSmzmv3bGVGo.jpg";
@@ -33,7 +33,7 @@ const QuestSection = () => {
       const habits = fetchedQuests.filter(q => q.questCategory === "User Habit Quest");
       setUserHabits(habits);
 
-      const surveyQuests = fetchedQuests.filter(q => q.name === "Tell us about youself" || q.name === "Tell us about yourself");
+      const surveyQuests = fetchedQuests.filter(q => q.name === "Tell us about youself" || q.name === "it is ok");
       setSurveys(surveyQuests);
     }
   }, [fetchedQuests]);
