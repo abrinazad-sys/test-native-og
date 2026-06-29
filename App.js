@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { StyleSheet, Text, View, StatusBar, ScrollView, TouchableOpacity, ActivityIndicator, Modal, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { NativeReactSdkProvider, PlayerCard, PlayerProvider, useQuestAction, Point, UserHabitQuest, useArcadeQuests, SurveyQuest, SurveyQuestion } from "native-activations";
+import { NativeReactSdkProvider, PlayerCard, PlayerProvider, useQuestAction, Point, UserHabitQuest, useArcadeQuests, SurveyQuest, SurveyQuestion, ReferralsQuest, Leaderboard, NdugesServeyQuestOverlay } from "native-activations";
 import { NavigationContainer } from "@react-navigation/native";
+import Quest1 from "./Quest1";
+import Quest2 from "./Quest2";
 
 const SDK_TOKEN = "0ee243ae-b951-444d-9b68-978f004be54e";
 const PLAYER_EMAIL = "qtestxalive7208@fixscal.com";
@@ -13,13 +15,17 @@ const PHOTO_URL =
 
 // ─── Quest Section (must render inside NativeReactSdkProvider) ───────────────
 
-const QuestSection = () => {
+const QuestSection = ({ onNavigate }) => {
   const [playerCardKey, setPlayerCardKey] = useState(0);
   const [userHabits, setUserHabits] = useState([]);
   const [surveys, setSurveys] = useState([]);
+  const [referrals, setReferrals] = useState([]);
+  const [leaderboardData, setLeaderboardData] = useState([]);
+  const [myRowData, setMyRowData] = useState(null);
   const [isServeyGoClicked, setIsServeyGoClicked] = useState(false);
   const [questId, setQuestId] = useState(null);
   const [surveyName, setSurveyName] = useState(null);
+  const [surveyNudgesOverlay, setSurveyNudgesOverlay] = useState(false);
   const { trigger, loading, error, successMessage } = useQuestAction(QUEST_ACTION_NAME);
 
   const { fetchQuests, quests: fetchedQuests } = useArcadeQuests();
@@ -29,14 +35,51 @@ const QuestSection = () => {
   }, [playerCardKey, fetchQuests]);
 
   useEffect(() => {
+    const fetchLeaderboard = async () => {
+      try {
+        const response = await fetch("https://dev.api.pitch.space/api/leader-board", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: PLAYER_EMAIL,
+            token: SDK_TOKEN,
+          })
+        });
+
+        if (response.ok) {
+          const json = await response.json();
+          if (json.data) {
+            let leaderboard = json.data;
+            leaderboard.sort((a, b) => b.points - a.points);
+            leaderboard = leaderboard.map((player, index) => ({
+              ...player,
+              rank: index + 1,
+            }));
+            let myRow = leaderboard.find((player) => player._id === PLAYER_EMAIL);
+            if (!myRow) {
+              myRow = { _id: PLAYER_EMAIL, points: 0, rank: leaderboard.length > 0 ? leaderboard.length + 1 : 1, name: PLAYER_NAME };
+            }
+            setMyRowData(myRow);
+            setLeaderboardData(leaderboard);
+          }
+        }
+      } catch (err) {
+        console.error("Leaderboard fetch error:", err);
+      }
+    };
+    fetchLeaderboard();
+
     if (fetchedQuests) {
       const habits = fetchedQuests.filter(q => q.questCategory === "User Habit Quest");
       setUserHabits(habits);
 
-      const surveyQuests = fetchedQuests.filter(q => q.name === "Tell us about youself" || q.name === "it is ok");
+      const surveyQuests = fetchedQuests.filter(q => q.name === "Book" || q.name === "it is ok");
       setSurveys(surveyQuests);
+
+      const referralQuests = fetchedQuests.filter(q => q.questCategory === "Referral Quest");
+      setReferrals(referralQuests);
     }
-  }, [fetchedQuests]);
+  }, [playerCardKey, fetchedQuests]);
 
   const handleCompleteQuest = async () => {
     await trigger();
@@ -52,8 +95,25 @@ const QuestSection = () => {
             Name={PLAYER_NAME}
             email={PLAYER_EMAIL}
             PhotoUrl={PHOTO_URL}
+            onGoClicked={(url) => {
+              const route = url.replace(/^\/+/, "");
+              if (route && onNavigate) onNavigate(route);
+            }}
           />
         </PlayerProvider>
+      </View>
+
+      <View style={{ flexDirection: "row", gap: 12, marginBottom: 16, width: "100%" }}>
+        <TouchableOpacity onPress={() => onNavigate("quest1")} activeOpacity={0.85} style={[styles.buttonWrapper, { flex: 1, marginTop: 0 }]}>
+          <View style={[styles.button, { backgroundColor: "rgba(99,102,241,0.15)", borderWidth: 1, borderColor: "rgba(99,102,241,0.3)" }]}>
+            <Text style={[styles.buttonText, { color: "#818cf8" }]}>Quest 1</Text>
+          </View>
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => onNavigate("quest2")} activeOpacity={0.85} style={[styles.buttonWrapper, { flex: 1, marginTop: 0 }]}>
+          <View style={[styles.button, { backgroundColor: "rgba(99,102,241,0.15)", borderWidth: 1, borderColor: "rgba(99,102,241,0.3)" }]}>
+            <Text style={[styles.buttonText, { color: "#818cf8" }]}>Quest 2</Text>
+          </View>
+        </TouchableOpacity>
       </View>
 
       {!!error && (
@@ -91,16 +151,22 @@ const QuestSection = () => {
         <Point actionName={QUEST_ACTION_NAME} email={PLAYER_EMAIL} refresh={playerCardKey} />
       </View>
 
-      {userHabits.filter(q => q.actionName === "Button").length > 0 && (
+      {userHabits.filter(q => q.actionName === "subscribe").length > 0 && (
         <View style={{ marginTop: 24, width: "100%" }}>
           <Text style={[styles.subtitle, { textAlign: "left", marginBottom: 12, color: "#f8fafc" }]}>
             Active Quests ({QUEST_ACTION_NAME})
           </Text>
           <UserHabitQuest
-            userHabitQuest={userHabits.filter(q => q.actionName === "Button")}
+            userHabitQuest={userHabits.filter(q => q.actionName === "subscribe" || q.actionName === "blog")}
             handleCloseSuccess={() => {}}
             setUserHabitNuggesOverlay={() => {}}
             setQuestId={() => {}}
+            onGoClicked={(url) => {
+              if (url) {
+                const route = url.replace(/^\/+/, "");
+                onNavigate(route);
+              }
+            }}
           />
         </View>
       )}
@@ -116,9 +182,27 @@ const QuestSection = () => {
             setQuestId={setQuestId}
             isAnswerIsCompleted={false}
             setIsAnswerIsCompleted={() => {}}
-            setSurveyNudgesOverlay={() => {}}
+            setSurveyNudgesOverlay={setSurveyNudgesOverlay}
             SurveyNameGet={setSurveyName}
           />
+        </View>
+      )}
+
+      {referrals.length > 0 && (
+        <View style={{ marginTop: 24, width: "100%" }}>
+          <Text style={[styles.subtitle, { textAlign: "left", marginBottom: 12, color: "#f8fafc" }]}>
+            Referral Quests
+          </Text>
+          <ReferralsQuest email={PLAYER_EMAIL} referralQuest={referrals} />
+        </View>
+      )}
+
+      {leaderboardData.length > 0 && myRowData && (
+        <View style={{ marginTop: 24, width: "100%" }}>
+          <Text style={[styles.subtitle, { textAlign: "left", marginBottom: 12, color: "#f8fafc" }]}>
+            Leaderboard
+          </Text>
+          <Leaderboard email={PLAYER_EMAIL} myRowData={myRowData} leaderboardData={leaderboardData} />
         </View>
       )}
 
@@ -140,17 +224,37 @@ const QuestSection = () => {
                   onClose={() => setIsServeyGoClicked(false)}
                   setIsFinisedClickedServey={() => {}}
                   questId={questId}
-                  setSurveyNudgesOverlay={() => {}}
+                  setSurveyNudgesOverlay={setSurveyNudgesOverlay}
                   setSurveyQuestGoBtn={() => {}}
                   photoUrl={PHOTO_URL}
                   PlayerName={PLAYER_NAME}
                   surveyName={surveyName}
-                  onSurveyComplete={() => {}}
+                  onSurveyComplete={() => setPlayerCardKey(prev => prev + 1)}
                 />
               )}
             </View>
           </TouchableWithoutFeedback>
         </KeyboardAvoidingView>
+      </Modal>
+
+      <Modal
+        transparent={true}
+        visible={surveyNudgesOverlay}
+        animationType="fade"
+        onRequestClose={() => {
+          setSurveyNudgesOverlay(false);
+          setPlayerCardKey(prev => prev + 1);
+        }}
+      >
+        <NdugesServeyQuestOverlay
+          OnCloseServeyOverlay={() => {
+            setSurveyNudgesOverlay(false);
+            setPlayerCardKey(prev => prev + 1);
+          }}
+          isFromQuestion={true}
+          questId={questId}
+          email={PLAYER_EMAIL}
+        />
       </Modal>
     </>
   );
@@ -159,6 +263,9 @@ const QuestSection = () => {
 // ─── Main App Content ─────────────────────────────────────────────────────────
 
 const AppContent = () => {
+  const [currentScreen, setCurrentScreen] = useState("home");
+  const authSession = { email: PLAYER_EMAIL, userName: PLAYER_NAME };
+
   return (
     <NativeReactSdkProvider token={SDK_TOKEN} email={PLAYER_EMAIL}>
       <View style={styles.mainContainer}>
@@ -173,21 +280,31 @@ const AppContent = () => {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.card}>
-            <View style={styles.logoContainer}>
-              <LinearGradient
-                colors={["#6366f1", "#8b5cf6"]}
-                style={styles.logoCircle}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-              >
-                <Text style={styles.logoText}>NA</Text>
-              </LinearGradient>
-            </View>
+            {currentScreen === "home" && (
+              <>
+                <View style={styles.logoContainer}>
+                  <LinearGradient
+                    colors={["#6366f1", "#8b5cf6"]}
+                    style={styles.logoCircle}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                  >
+                    <Text style={styles.logoText}>NA</Text>
+                  </LinearGradient>
+                </View>
 
-            <Text style={styles.title}>Native Activations</Text>
-            <Text style={styles.subtitle}>SDK Demo Without JWT</Text>
+                <Text style={styles.title}>Native Activations</Text>
+                <Text style={styles.subtitle}>SDK Demo Without JWT</Text>
 
-            <QuestSection />
+                <QuestSection onNavigate={setCurrentScreen} />
+              </>
+            )}
+            {currentScreen === "quest1" && (
+              <Quest1 authSession={authSession} onBack={() => setCurrentScreen("home")} />
+            )}
+            {currentScreen === "quest2" && (
+              <Quest2 authSession={authSession} onBack={() => setCurrentScreen("home")} />
+            )}
           </View>
         </ScrollView>
       </View>
