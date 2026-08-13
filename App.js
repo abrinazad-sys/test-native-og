@@ -6,10 +6,10 @@ import { NavigationContainer } from "@react-navigation/native";
 import Quest1 from "./Quest1";
 import Quest2 from "./Quest2";
 
-const SDK_TOKEN = "0ee243ae-b951-444d-9b68-978f004be54e";
-const PLAYER_EMAIL = "qtestxalive7208@fixscal.com";
-const PLAYER_NAME = "Abrin Era 2";
-const QUEST_ACTION_NAME = "Dev test 1";
+const SDK_TOKEN = "4e663f56-bdca-49f7-80b2-068eac10234f";
+const PLAYER_EMAIL = "2qtestxalive7208@fixscal.com";
+const PLAYER_NAME = "Abrin Era 4";
+const QUEST_ACTION_NAME = "click";
 const PHOTO_URL =
   "https://t3.ftcdn.net/jpg/03/62/62/38/240_F_362623835_hWuknRs6ba51XU1Hd19QrSmzmv3bGVGo.jpg";
 
